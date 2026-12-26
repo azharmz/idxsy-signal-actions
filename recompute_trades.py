@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-IDXSY Signal — Recompute trades[] (pure Python, no browser needed)
+IDXSY Signal — Recompute trades[] into dedicated cache table (pure Python)
 ======================================================================
 Port 1:1 dari 3 fungsi JS di idx_signal.html:
   - matchTrades(signals, results)
