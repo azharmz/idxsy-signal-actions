@@ -25,7 +25,7 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     concurrency:
-      group: telegram-ingest
+      group: idxsy-trades-data-sync
       cancel-in-progress: false   # cegah 2 run bentrok kalau ada yang lambat/flood-wait
     steps:
       - uses: actions/checkout@v4
@@ -49,4 +49,4 @@ jobs:
           BACKFILL_SINCE_DAYS: ${{ inputs.backfill_days }}
 
       # recompute_trades.py dipanggil sebagai helper oleh ingest.py.
-      # Dengan begitu satu run hanya menulis payload JSONB besar sekali.
+      # Dengan begitu satu run memperbarui metadata dan cache trades secara terpisah.
