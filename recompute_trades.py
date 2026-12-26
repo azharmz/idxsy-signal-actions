@@ -304,7 +304,21 @@ def main():
     signals = payload.get("signals") or []
     results = payload.get("results") or []
     xlsx_rows = payload.get("lastXlsxRows") or []
-    prev_trades = payload.get("trades") or []
+
+    trade_resp = (
+        sb.table("trades_data_trades")
+        .select("trades")
+        .eq("user_id", supabase_user_id)
+        .limit(1)
+        .execute()
+    )
+    trade_rows = trade_resp.data or []
+    # Fallback supports a deployment where the cache row has not been backfilled yet.
+    prev_trades = (
+        (trade_rows[0].get("trades") or [])
+        if trade_rows
+        else (payload.get("trades") or [])
+    )
 
     if not signals:
         log.warning("payload.signals kosong, gak ada yang di-recompute.")
@@ -315,26 +329,30 @@ def main():
     if xlsx_rows:
         trades = merge_with_xlsx_data(trades, xlsx_rows)
 
-    payload["trades"] = trades
-
-    payload_bytes = len(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    trade_payload_bytes = len(
+        json.dumps(trades, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     )
     started = time.monotonic()
+    updated_at = datetime.now().astimezone().isoformat()
     log.info(
-        "Menyimpan hasil recompute: payload=%s bytes; trades=%s; response=minimal",
-        payload_bytes,
+        "Menyimpan hasil recompute terpisah: trades=%s; bytes=%s; response=minimal",
         len(trades),
+        trade_payload_bytes,
     )
-    sb.table("trades_data").upsert(
+    sb.table("trades_data_trades").upsert(
         {
             "user_id": supabase_user_id,
-            "payload": payload,
-            "updated_at": datetime.now().astimezone().isoformat(),
+            "trades": trades,
+            "updated_at": updated_at,
         },
         on_conflict="user_id",
         returning="minimal",
     ).execute()
+
+    # Keep the shared cloud freshness marker in sync without rewriting the large payload JSONB.
+    sb.table("trades_data").update(
+        {"updated_at": updated_at}
+    ).eq("user_id", supabase_user_id).execute()
     log.info("Penyimpanan hasil recompute selesai dalam %.2f detik", time.monotonic() - started)
 
     status_counts = {}
