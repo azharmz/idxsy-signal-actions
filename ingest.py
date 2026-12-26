@@ -412,10 +412,36 @@ def load_current_payload():
     p.setdefault("trades", [])          # SENGAJA gak disentuh di sini, lihat catatan modul.
     p.setdefault("filename", "telegram-auto-ingest")
     p.setdefault("lastXlsxRows", [])
+
+    trade_resp = (
+        sb.table("trades_data_trades")
+        .select("trades")
+        .eq("user_id", SUPABASE_USER_ID)
+        .limit(1)
+        .execute()
+    )
+    trade_rows = trade_resp.data or []
+    if trade_rows:
+        p["trades"] = trade_rows[0].get("trades") or []
+    else:
+        p.setdefault("trades", [])  # Legacy payload fallback during rollout.
     return p
 
 
 def save_payload(payload):
+    # Keep the derived trade array outside the large source/metadata JSONB document.
+    trades = payload.pop("trades", None)
+    if trades is not None:
+        sb.table("trades_data_trades").upsert(
+            {
+                "user_id": SUPABASE_USER_ID,
+                "trades": trades,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="user_id",
+            returning="minimal",
+        ).execute()
+
     # trades_data.payload is a large JSONB document. By default, PostgREST
     # returns the inserted/updated row, which would serialize and send the
     # entire payload back to this worker after the write. We only need to know
