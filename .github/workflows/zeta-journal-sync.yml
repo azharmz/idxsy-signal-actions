@@ -19,7 +19,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     concurrency:
-      group: zeta-journal-sync
+      group: idxsy-trades-data-sync
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
