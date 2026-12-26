@@ -409,7 +409,7 @@ def load_current_payload():
     p.setdefault("results", [])
     p.setdefault("regimes", [])
     p.setdefault("others", [])
-    p.setdefault("trades", [])          # SENGAJA gak disentuh di sini, lihat catatan modul.
+    # Legacy fallback is retained only until the dedicated trade-cache row is read below.
     p.setdefault("filename", "telegram-auto-ingest")
     p.setdefault("lastXlsxRows", [])
 
@@ -564,8 +564,8 @@ def main():
     payload["results"] = dedupe_by_msg_id(payload["results"], new_results)
     payload["regimes"] = dedupe_by_msg_id(payload["regimes"], new_regimes)
     payload["others"] = dedupe_by_msg_id(payload["others"], new_others)
-    # Recompute trades di memori agar ingestion + recompute hanya melakukan satu
-    # upsert payload besar. Semantik helper dipusatkan di recompute_trades.py.
+    # Recompute trades di memori; save_payload() writes the derived array to its
+    # dedicated cache table and keeps the source/metadata JSONB payload smaller.
     prev_trades = payload.get("trades") or []
     trades = match_trades(payload["signals"], payload["results"])
     trades = preserve_xlsx_merge_across_json_update(prev_trades, trades)
