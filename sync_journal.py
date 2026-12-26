@@ -208,13 +208,14 @@ def load_current_payload():
     p.setdefault("results", [])
     p.setdefault("regimes", [])
     p.setdefault("others", [])
-    p.setdefault("trades", [])
     p.setdefault("filename", "telegram-auto-ingest")
     p.setdefault("lastXlsxRows", [])
     return p
 
 
 def save_payload(payload):
+    # Trade results are stored separately to keep the shared metadata payload small.
+    payload.pop("trades", None)
     sb.table("trades_data").upsert(
         {
             "user_id": SUPABASE_USER_ID,
