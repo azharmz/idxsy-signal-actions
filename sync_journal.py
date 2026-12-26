@@ -223,7 +223,7 @@ def save_payload(payload):
             "updated_at": datetime.now(timezone.utc).isoformat(),
         },
         on_conflict="user_id",
-        returning="minimal",  # Jangan kirim ulang JSONB ~15 MB dalam response PostgREST.
+        returning="minimal",  # Hindari response berisi JSONB payload besar.
     ).execute()
 
 
